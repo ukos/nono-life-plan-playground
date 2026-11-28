@@ -89,6 +89,20 @@
   .choice-btn.correct{border-color:var(--ok); background:#e4f2e2; box-shadow:0 0 0 2px var(--ok) inset;}
   .choice-btn.wrong{border-color:var(--ng); background:#fbe7e3; box-shadow:0 0 0 2px var(--ng) inset;}
   .choice-btn:disabled{cursor:default; opacity:1;}
+  .oxpart{border:2px solid #cbbd97; border-radius:8px; background:var(--card); padding:10px; margin:0 0 10px;}
+  .oxpart-stem{white-space:pre-wrap; line-height:1.7; margin-bottom:8px;}
+  .oxpart-btns{display:flex; gap:8px;}
+  .ox-btn{flex:1; min-height:44px;}
+  .ox-btn.selected{border-color:var(--ink); box-shadow:0 0 0 2px var(--ink) inset;}
+  .ox-btn.correct{border-color:var(--ok); background:#e4f2e2; box-shadow:0 0 0 2px var(--ok) inset;}
+  .ox-btn.wrong{border-color:var(--ng); background:#fbe7e3; box-shadow:0 0 0 2px var(--ng) inset;}
+  .ox-btn:disabled{cursor:default; opacity:1;}
+  .numrow{display:flex; align-items:center; gap:8px; margin:0 0 10px; flex-wrap:wrap;}
+  .num-label{font-weight:bold;}
+  .num-input{flex:1; min-width:140px; font-size:17px; padding:10px; border:2px solid #cbbd97; border-radius:8px; background:var(--card); color:var(--ink);}
+  .num-input.correct{border-color:var(--ok); background:#e4f2e2;}
+  .num-input.wrong{border-color:var(--ng); background:#fbe7e3;}
+  .num-correct{color:var(--ng); font-size:14px;}
   .feedback{
     display:none; border-radius:8px; padding:12px 14px; margin:4px 0 12px; line-height:1.8;
     font-size:14px; background:var(--card); border:2px solid #cbbd97;
@@ -135,7 +149,7 @@
       本アプリはFP技能検定の学習を支援する非公式アプリであり、日本FP協会とは関係ありません。
       問題は、日本FP協会が公表する試験問題を、同協会の利用条件に基づき出典を明記して使用します（加工した場合はその旨を明記します）。
     </p>
-    <div class="ver">LIFE PLAN ver. 0.8</div>
+    <div class="ver">LIFE PLAN ver. 0.9</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -202,6 +216,7 @@
         <p class="expl" id="quiz-expl"></p>
         <p class="src" id="quiz-src"></p>
       </div>
+      <button class="btn btn-start" id="btn-quiz-judge" style="display:none;">判定する</button>
       <button class="btn" id="btn-quiz-prev" style="display:none;">← 前の問題へ</button>
       <button class="btn btn-start" id="btn-quiz-next" style="display:none;">次の問題へ →</button>
       <button class="btn" id="btn-quiz-quit">← やめる（モード選択へ）</button>
@@ -403,20 +418,171 @@ function startQuiz(mode, domainKey, subject){
     list = domainKey ? qs.filter(function(q){ return q.domain === domainKey; }) : qs.slice();
   }
   if(!list.length) return;
-  session = { mode: mode, domain: domainKey, list: list, idx: 0, correct: 0, answered: false };
+  session = { mode: mode, domain: domainKey, list: list, idx: 0, correct: 0, answered: false, picks: [] };
   renderQuestion();
   show("scr-quiz");
 }
 
 function currentQ(){ return session.list[session.idx]; }
 
+/* ---------- composite question formats (2級実技: 正誤判定グループ・数値入力) ---------- */
+function normNum(s){
+  if(s == null) return "";
+  s = String(s).replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  s = s.replace(/[，,、\s]/g, "").replace(/％/g, "%").replace(/．/g, ".").replace(/－/g, "-");
+  return s;
+}
+function fieldMatch(f, v){
+  var a = normNum(f.value), b = normNum(v);
+  if(!b) return false;
+  if(a === b) return true;
+  var na = parseFloat(a), nb = parseFloat(b);
+  return !isNaN(na) && !isNaN(nb) && Math.abs(na - nb) < 1e-9;
+}
+function gradeQuestion(q, a){
+  if(q.format === "oxgroup"){
+    if(!Array.isArray(a)) return false;
+    return q.parts.every(function(p, i){ return a[i] === p.answer; });
+  }
+  if(q.format === "numeric"){
+    if(!Array.isArray(a)) return false;
+    return q.fields.every(function(f, i){ return fieldMatch(f, a[i]); });
+  }
+  return a === q.answer;
+}
+function correctText(q){
+  if(q.format === "oxgroup") return q.parts.map(function(p){ return p.label + (p.answer === 0 ? "○" : "×"); }).join(" ");
+  if(q.format === "numeric") return q.fields.map(function(f){ return f.label + " " + f.value + (f.unit || ""); }).join("、");
+  return "「" + q.choices[q.answer] + "」";
+}
+function userText(q, a){
+  if(a == null) return "（未回答）";
+  if(q.format === "oxgroup") return q.parts.map(function(p, i){ return p.label + (a[i] === 0 ? "○" : (a[i] === 1 ? "×" : "未回答")); }).join(" ");
+  if(q.format === "numeric") return q.fields.map(function(f, i){ return f.label + " " + (a[i] ? a[i] : "未入力"); }).join("、");
+  return "「" + q.choices[a] + "」";
+}
+function renderOxGroup(q, box, isMock){
+  q.parts.forEach(function(p, pi){
+    var row = document.createElement("div");
+    row.className = "oxpart";
+    var st = document.createElement("div");
+    st.className = "oxpart-stem";
+    st.textContent = p.label + " " + p.t;
+    row.appendChild(st);
+    var btns = document.createElement("div");
+    btns.className = "oxpart-btns";
+    [["○ 適切", 0], ["× 不適切", 1]].forEach(function(pair){
+      var b = document.createElement("button");
+      b.className = "btn ox-btn";
+      b.textContent = pair[0];
+      if(session.picks[pi] === pair[1]) b.classList.add("selected");
+      b.addEventListener("click", function(){
+        if(session.mode !== "mock" && session.answered) return;
+        session.picks[pi] = pair[1];
+        if(session.mode === "mock") session.answers[session.idx] = session.picks.slice();
+        var sib = btns.querySelectorAll(".ox-btn");
+        sib.forEach(function(x, j){ x.classList.toggle("selected", j === pair[1]); });
+      });
+      btns.appendChild(b);
+    });
+    row.appendChild(btns);
+    box.appendChild(row);
+  });
+}
+function renderNumeric(q, box, isMock){
+  q.fields.forEach(function(f, fi){
+    var row = document.createElement("div");
+    row.className = "numrow";
+    var lab = document.createElement("span");
+    lab.className = "num-label";
+    lab.textContent = f.label;
+    row.appendChild(lab);
+    var inp = document.createElement("input");
+    inp.className = "num-input";
+    inp.type = "text";
+    inp.setAttribute("inputmode", "decimal");
+    inp.placeholder = "数値を入力";
+    inp.value = session.picks[fi] != null ? session.picks[fi] : "";
+    inp.addEventListener("input", function(){
+      if(session.mode !== "mock" && session.answered) return;
+      session.picks[fi] = inp.value;
+      if(session.mode === "mock") session.answers[session.idx] = session.picks.slice();
+    });
+    row.appendChild(inp);
+    var un = document.createElement("span");
+    un.textContent = f.unit || "";
+    row.appendChild(un);
+    var cor = document.createElement("span");
+    cor.className = "num-correct";
+    cor.style.display = "none";
+    row.appendChild(cor);
+    box.appendChild(row);
+  });
+}
+function recordResult(q, ok, verdictText){
+  var g = String(save.grade);
+  var st = save.stats[g] || (save.stats[g] = { answered: 0, correct: 0 });
+  st.answered += 1;
+  if(ok){
+    session.correct += 1;
+    st.correct += 1;
+    if(session.mode === "review"){
+      var wi = save.wrong[g].indexOf(q.id);
+      if(wi >= 0) save.wrong[g].splice(wi, 1);
+    }
+  } else {
+    if(save.wrong[g].indexOf(q.id) < 0) save.wrong[g].push(q.id);
+  }
+  storeSave();
+  var verdict = document.getElementById("quiz-verdict");
+  verdict.textContent = verdictText;
+  verdict.className = "verdict " + (ok ? "ok" : "ng");
+  document.getElementById("quiz-expl").textContent = q.explanation;
+  document.getElementById("quiz-src").textContent =
+    "出典：" + q.source + (q.modified ? "（アプリ形式に加工して作成）" : "") + "／解説はアプリ独自作成です。";
+  document.getElementById("quiz-feedback").classList.add("show");
+  var next = document.getElementById("btn-quiz-next");
+  next.textContent = (session.idx + 1 >= session.list.length) ? "結果を見る →" : "次の問題へ →";
+  next.style.display = "block";
+}
+function judgeComposite(){
+  if(!session || session.answered || session.mode === "mock") return;
+  var q = currentQ();
+  var ok = gradeQuestion(q, session.picks);
+  session.answered = true;
+  if(q.format === "oxgroup"){
+    var rows = document.querySelectorAll("#quiz-choices .oxpart");
+    rows.forEach(function(row, pi){
+      var bs = row.querySelectorAll(".ox-btn");
+      bs.forEach(function(b, j){
+        b.disabled = true;
+        if(j === q.parts[pi].answer) b.classList.add("correct");
+        else if(session.picks[pi] === j) b.classList.add("wrong");
+      });
+    });
+  } else if(q.format === "numeric"){
+    var rows2 = document.querySelectorAll("#quiz-choices .numrow");
+    rows2.forEach(function(row, fi){
+      var inp = row.querySelector(".num-input");
+      inp.disabled = true;
+      inp.classList.add(fieldMatch(q.fields[fi], session.picks[fi]) ? "correct" : "wrong");
+      var cor = row.querySelector(".num-correct");
+      cor.textContent = "正解：" + q.fields[fi].value + (q.fields[fi].unit || "");
+      cor.style.display = "inline";
+    });
+  }
+  document.getElementById("btn-quiz-judge").style.display = "none";
+  recordResult(q, ok, ok ? "○ 正解" : "× 不正解（正解は各項目に表示しました）");
+}
+
 function renderQuestion(){
   var q = currentQ();
   session.answered = false;
   var isMock = session.mode === "mock";
+  session.picks = (isMock && Array.isArray(session.answers[session.idx])) ? session.answers[session.idx].slice() : [];
   document.getElementById("quiz-progress").textContent = (session.idx + 1) + " / " + session.list.length;
   document.getElementById("quiz-tag").textContent =
-    q.subject === "jitsugi" ? "実技・資産設計提案業務" :
+    q.subject === "jitsugi" ? "実技・資産設計提案業務" + (q.format === "oxgroup" ? "・正誤判定" : (q.format === "numeric" ? "・数値入力" : "")) :
     domainName(q.domain) + "・" + (q.type === "ox" ? "正誤式" : (q.choices.length === 4 ? "四答択一式" : "三答択一式"));
   document.getElementById("quiz-stem").textContent = q.stem;
   var mat = document.getElementById("quiz-material");
@@ -424,14 +590,24 @@ function renderQuestion(){
   else { mat.style.display = "none"; }
   var box = document.getElementById("quiz-choices");
   box.innerHTML = "";
-  q.choices.forEach(function(c, i){
-    var b = document.createElement("button");
-    b.className = "btn choice-btn";
-    b.textContent = c;
-    if(isMock && session.answers[session.idx] === i) b.classList.add("selected");
-    b.addEventListener("click", function(){ answer(i, b); });
-    box.appendChild(b);
-  });
+  var judgeBtn = document.getElementById("btn-quiz-judge");
+  judgeBtn.style.display = "none";
+  if(q.format === "oxgroup"){
+    renderOxGroup(q, box, isMock);
+    if(!isMock) judgeBtn.style.display = "block";
+  } else if(q.format === "numeric"){
+    renderNumeric(q, box, isMock);
+    if(!isMock) judgeBtn.style.display = "block";
+  } else {
+    q.choices.forEach(function(c, i){
+      var b = document.createElement("button");
+      b.className = "btn choice-btn";
+      b.textContent = c;
+      if(isMock && session.answers[session.idx] === i) b.classList.add("selected");
+      b.addEventListener("click", function(){ answer(i, b); });
+      box.appendChild(b);
+    });
+  }
   document.getElementById("quiz-feedback").classList.remove("show");
   var next = document.getElementById("btn-quiz-next");
   var prev = document.getElementById("btn-quiz-prev");
@@ -463,30 +639,7 @@ function answer(i, btn){
     if(j === q.answer) b.classList.add("correct");
     else if(j === i) b.classList.add("wrong");
   });
-  var g = String(save.grade);
-  var st = save.stats[g] || (save.stats[g] = { answered: 0, correct: 0 });
-  st.answered += 1;
-  if(ok){
-    session.correct += 1;
-    st.correct += 1;
-    if(session.mode === "review"){
-      var wi = save.wrong[g].indexOf(q.id);
-      if(wi >= 0) save.wrong[g].splice(wi, 1);
-    }
-  } else {
-    if(save.wrong[g].indexOf(q.id) < 0) save.wrong[g].push(q.id);
-  }
-  storeSave();
-  var verdict = document.getElementById("quiz-verdict");
-  verdict.textContent = ok ? "○ 正解" : "× 不正解（正解は「" + q.choices[q.answer] + "」）";
-  verdict.className = "verdict " + (ok ? "ok" : "ng");
-  document.getElementById("quiz-expl").textContent = q.explanation;
-  document.getElementById("quiz-src").textContent =
-    "出典：" + q.source + (q.modified ? "（アプリ形式に加工して作成）" : "") + "／解説はアプリ独自作成です。";
-  document.getElementById("quiz-feedback").classList.add("show");
-  var next = document.getElementById("btn-quiz-next");
-  next.textContent = (session.idx + 1 >= session.list.length) ? "結果を見る →" : "次の問題へ →";
-  next.style.display = "block";
+  recordResult(q, ok, ok ? "○ 正解" : "× 不正解（正解は「" + q.choices[q.answer] + "」）");
 }
 
 function nextQuestion(){
@@ -531,6 +684,7 @@ function startMock(set){
     mode: "mock", subject: set.subject, domain: null,
     list: list, idx: 0, correct: 0, answered: false,
     answers: list.map(function(){ return null; }),
+    picks: [],
     limitSec: set.limitSec,
     remainSec: set.limitSec,
     per: set.per,
@@ -578,7 +732,7 @@ function finishMock(){
   review.innerHTML = "";
   session.list.forEach(function(q, i){
     var a = session.answers[i];
-    var ok = (a === q.answer);
+    var ok = gradeQuestion(q, a);
     if(ok) correctCount += 1;
     else if(save.wrong[g].indexOf(q.id) < 0) save.wrong[g].push(q.id);
     st.answered += 1;
@@ -602,8 +756,8 @@ function finishMock(){
       item.appendChild(mt);
     }
     var ans = document.createElement("div");
-    ans.textContent = "正解：「" + q.choices[q.answer] + "」" +
-      (a === null ? "（未回答）" : "／あなたの回答：「" + q.choices[a] + "」");
+    ans.textContent = "正解：" + correctText(q) +
+      (a === null ? "（未回答）" : "／あなたの回答：" + userText(q, a));
     item.appendChild(ans);
     var ex = document.createElement("div");
     ex.textContent = q.explanation;
@@ -700,6 +854,7 @@ document.getElementById("btn-back-mode").addEventListener("click", function(){
   refreshModeScreen();
   show("scr-mode");
 });
+document.getElementById("btn-quiz-judge").addEventListener("click", judgeComposite);
 document.getElementById("btn-quiz-next").addEventListener("click", nextQuestion);
 document.getElementById("btn-quiz-prev").addEventListener("click", prevQuestion);
 document.getElementById("btn-quiz-quit").addEventListener("click", function(){
