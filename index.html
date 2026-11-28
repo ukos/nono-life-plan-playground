@@ -135,7 +135,7 @@
       本アプリはFP技能検定の学習を支援する非公式アプリであり、日本FP協会とは関係ありません。
       問題は、日本FP協会が公表する試験問題を、同協会の利用条件に基づき出典を明記して使用します（加工した場合はその旨を明記します）。
     </p>
-    <div class="ver">LIFE PLAN ver. 0.7</div>
+    <div class="ver">LIFE PLAN ver. 0.8</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -231,6 +231,7 @@
 </div>
 
 <script src="data-g3.js"></script>
+<script src="data-g2.js"></script>
 <script>
 "use strict";
 var SAVE_KEY = "life-plan-save-v1";
@@ -283,21 +284,32 @@ var MODE_INFO = {
 
 function questionsFor(grade){
   if(grade === 3) return (window.QUESTIONS_G3 || []).concat(window.QUESTIONS_G3_2025 || [], window.QUESTIONS_G3_2024 || []);
+  if(grade === 2) return (window.QUESTIONS_G2 || []).slice();
   return [];
 }
 function jitsugiFor(grade){
   if(grade === 3) return (window.QUESTIONS_G3_JITSUGI || []).concat(window.QUESTIONS_G3_JITSUGI_2025 || [], window.QUESTIONS_G3_JITSUGI_2024 || []);
+  if(grade === 2) return (window.QUESTIONS_G2_JITSUGI || []).slice();
   return [];
 }
 function mockSets(grade){
-  if(grade !== 3) return [];
   var sets = [];
-  if((window.QUESTIONS_G3 || []).length) sets.push({ label: "学科 模擬試験（2026年公表分）", subject: "gakka", list: window.QUESTIONS_G3 });
-  if((window.QUESTIONS_G3_2025 || []).length) sets.push({ label: "学科 模擬試験（2025年公表分）", subject: "gakka", list: window.QUESTIONS_G3_2025 });
-  if((window.QUESTIONS_G3_JITSUGI || []).length) sets.push({ label: "実技 模擬試験（2026年公表分）", subject: "jitsugi", list: window.QUESTIONS_G3_JITSUGI });
-  if((window.QUESTIONS_G3_JITSUGI_2025 || []).length) sets.push({ label: "実技 模擬試験（2025年公表分）", subject: "jitsugi", list: window.QUESTIONS_G3_JITSUGI_2025 });
-  if((window.QUESTIONS_G3_2024 || []).length) sets.push({ label: "学科 模擬試験（2024年公表分）", subject: "gakka", list: window.QUESTIONS_G3_2024 });
-  if((window.QUESTIONS_G3_JITSUGI_2024 || []).length) sets.push({ label: "実技 模擬試験（2024年公表分）", subject: "jitsugi", list: window.QUESTIONS_G3_JITSUGI_2024 });
+  function gakkaSet(label, list){ return { label: label, subject: "gakka", list: list, limitSec: grade === 2 ? 120 * 60 : 90 * 60, per: 1, passLine: 36 }; }
+  function jitsugiSet(label, list){ return grade === 2
+    ? { label: label, subject: "jitsugi", list: list, limitSec: 90 * 60, per: 2.5, passLine: 60, note: "※本試験の配点は非公表のため、アプリでは1問2.5点で採点します" }
+    : { label: label, subject: "jitsugi", list: list, limitSec: 60 * 60, per: 5, passLine: 60 }; }
+  if(grade === 3){
+    if((window.QUESTIONS_G3 || []).length) sets.push(gakkaSet("学科 模擬試験（2026年公表分）", window.QUESTIONS_G3));
+    if((window.QUESTIONS_G3_2025 || []).length) sets.push(gakkaSet("学科 模擬試験（2025年公表分）", window.QUESTIONS_G3_2025));
+    if((window.QUESTIONS_G3_JITSUGI || []).length) sets.push(jitsugiSet("実技 模擬試験（2026年公表分）", window.QUESTIONS_G3_JITSUGI));
+    if((window.QUESTIONS_G3_JITSUGI_2025 || []).length) sets.push(jitsugiSet("実技 模擬試験（2025年公表分）", window.QUESTIONS_G3_JITSUGI_2025));
+    if((window.QUESTIONS_G3_2024 || []).length) sets.push(gakkaSet("学科 模擬試験（2024年公表分）", window.QUESTIONS_G3_2024));
+    if((window.QUESTIONS_G3_JITSUGI_2024 || []).length) sets.push(jitsugiSet("実技 模擬試験（2024年公表分）", window.QUESTIONS_G3_JITSUGI_2024));
+  }
+  if(grade === 2){
+    if((window.QUESTIONS_G2 || []).length) sets.push(gakkaSet("学科 模擬試験（2026年公表分）", window.QUESTIONS_G2));
+    if((window.QUESTIONS_G2_JITSUGI || []).length) sets.push(jitsugiSet("実技 模擬試験（2026年公表分）", window.QUESTIONS_G2_JITSUGI));
+  }
   return sets;
 }
 function questionById(id){
@@ -338,8 +350,9 @@ function openDomains(){
   jarea.innerHTML = "";
   document.getElementById("domains-empty").style.display = (qs.length || jq.length) ? "none" : "block";
   if(qs.length){
-    document.getElementById("domains-desc").textContent =
-      "分野を選んでください。収録：3級 学科 2026年・2025年・2024年公表分（各60問）／実技（資産設計提案業務）2026年・2025年・2024年公表分（各20問）。法令基準日は公表年ごとに異なります（2026年分：2025年4月1日／2025年分：2024年4月1日／2024年分：2023年4月1日）。1問ごとに解説と出典が出ます。";
+    document.getElementById("domains-desc").textContent = save.grade === 2
+      ? "分野を選んでください。収録：2級 学科 2026年公表分 全60問（四答択一式）／実技（資産設計提案業務）2026年公表分 全40問。法令基準日は2025年4月1日です。1問ごとに解説と出典が出ます。"
+      : "分野を選んでください。収録：3級 学科 2026年・2025年・2024年公表分（各60問）／実技（資産設計提案業務）2026年・2025年・2024年公表分（各20問）。法令基準日は公表年ごとに異なります（2026年分：2025年4月1日／2025年分：2024年4月1日／2024年分：2023年4月1日）。1問ごとに解説と出典が出ます。";
     var all = document.createElement("button");
     all.className = "btn domain-btn";
     all.textContent = "全分野";
@@ -404,7 +417,7 @@ function renderQuestion(){
   document.getElementById("quiz-progress").textContent = (session.idx + 1) + " / " + session.list.length;
   document.getElementById("quiz-tag").textContent =
     q.subject === "jitsugi" ? "実技・資産設計提案業務" :
-    domainName(q.domain) + "・" + (q.type === "ox" ? "正誤式" : "三答択一式");
+    domainName(q.domain) + "・" + (q.type === "ox" ? "正誤式" : (q.choices.length === 4 ? "四答択一式" : "三答択一式"));
   document.getElementById("quiz-stem").textContent = q.stem;
   var mat = document.getElementById("quiz-material");
   if(q.material){ mat.textContent = q.material; mat.style.display = "block"; }
@@ -503,25 +516,25 @@ function openMockSelect(){
     b.textContent = set.label;
     var s = document.createElement("span");
     s.className = "sub";
-    s.textContent = set.subject === "jitsugi"
-      ? "全" + set.list.length + "問・制限時間60分・1問5点（100点満点、合格ライン60点）"
-      : "全" + set.list.length + "問・制限時間90分・1問1点（60点満点、合格ライン36点）";
+    s.textContent = "全" + set.list.length + "問・制限時間" + Math.round(set.limitSec / 60) + "分・1問" + set.per + "点（" + (set.list.length * set.per) + "点満点、合格ライン" + set.passLine + "点）" + (set.note ? " " + set.note : "");
     b.appendChild(s);
-    b.addEventListener("click", function(){ startMock(set.list, set.subject); });
+    b.addEventListener("click", function(){ startMock(set); });
     list.appendChild(b);
   });
   show("scr-mock-select");
 }
 
-function startMock(sourceList, subject){
-  var list = sourceList.slice();
+function startMock(set){
+  var list = set.list.slice();
   if(!list.length) return;
   session = {
-    mode: "mock", subject: subject, domain: null,
+    mode: "mock", subject: set.subject, domain: null,
     list: list, idx: 0, correct: 0, answered: false,
     answers: list.map(function(){ return null; }),
-    limitSec: subject === "jitsugi" ? 60 * 60 : 90 * 60,
-    remainSec: subject === "jitsugi" ? 60 * 60 : 90 * 60,
+    limitSec: set.limitSec,
+    remainSec: set.limitSec,
+    per: set.per,
+    passLine: set.passLine,
     timerId: null
   };
   var timer = document.getElementById("quiz-timer");
@@ -555,9 +568,9 @@ function finishMock(){
   if(!session || session.mode !== "mock") return;
   stopTimer();
   var isJ = session.subject === "jitsugi";
-  var per = isJ ? 5 : 1;
+  var per = session.per || 1;
   var maxScore = session.list.length * per;
-  var passLine = isJ ? 60 : 36;
+  var passLine = session.passLine != null ? session.passLine : (isJ ? 60 : 36);
   var g = String(save.grade);
   var st = save.stats[g] || (save.stats[g] = { answered: 0, correct: 0 });
   var correctCount = 0;
