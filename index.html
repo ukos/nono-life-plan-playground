@@ -101,6 +101,19 @@
   .feedback .src{font-size:11px; color:#8a7a5c; margin:10px 0 0; line-height:1.6;}
   .summary-score{font-size:22px; font-weight:700; color:var(--teal-d); text-align:center; margin:10px 0 4px;}
   .summary-msg{text-align:center; font-size:14px; color:#6d6350; margin:0 0 16px; line-height:1.8;}
+  .quiz-timer{font-size:14px; font-weight:700; color:var(--teal-d);}
+  .quiz-timer.low{color:var(--ng);}
+  .pass-line{text-align:center; font-size:17px; font-weight:700; margin:2px 0 6px;}
+  .pass-line.ok{color:var(--ok);}
+  .pass-line.ng{color:var(--ng);}
+  .review-item{
+    border:2px solid #cbbd97; border-radius:8px; background:var(--card);
+    padding:10px 12px; margin-bottom:10px; font-size:13px; line-height:1.75;
+  }
+  .review-item .rq-head{font-weight:700; margin-bottom:2px;}
+  .review-item .rq-head .ok{color:var(--ok);}
+  .review-item .rq-head .ng{color:var(--ng);}
+  .review-item .rq-src{font-size:11px; color:#8a7a5c; margin-top:6px; line-height:1.6;}
 </style>
 </head>
 <body>
@@ -122,7 +135,7 @@
       本アプリはFP技能検定の学習を支援する非公式アプリであり、日本FP協会とは関係ありません。
       問題は、日本FP協会が公表する試験問題を、同協会の利用条件に基づき出典を明記して使用します（加工した場合はその旨を明記します）。
     </p>
-    <div class="ver">LIFE PLAN ver. 0.3</div>
+    <div class="ver">LIFE PLAN ver. 0.5</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -144,8 +157,32 @@
       <h2 id="domains-title">試験対策編</h2>
       <p class="desc" id="domains-desc"></p>
       <div id="domains-list"></div>
+      <div id="jitsugi-area"></div>
       <div class="empty" id="domains-empty" style="display:none;">問題データは準備中です。<br>次の段階で、公表問題を取り込んでいきます。</div>
       <button class="btn" id="btn-domains-back">← モード選択へ戻る</button>
+    </div>
+  </section>
+
+  <!-- ======== MOCK SELECT ======== -->
+  <section id="scr-mock-select" class="screen">
+    <div class="panel">
+      <h2 id="mock-select-title">模擬試験</h2>
+      <p class="desc">本番形式の通し受験です。学科と実技は別々に受けます。途中で答え合わせはできず、結果は最後にまとめて出ます。間違えた問題は復習リストに入ります。</p>
+      <div id="mock-select-list"></div>
+      <div class="empty" id="mock-select-empty" style="display:none;">模擬試験に使える問題データは準備中です。</div>
+      <button class="btn" id="btn-mock-select-back">← モード選択へ戻る</button>
+    </div>
+  </section>
+
+  <!-- ======== MOCK RESULT ======== -->
+  <section id="scr-mock-result" class="screen">
+    <div class="panel">
+      <h2 id="mock-result-title">模擬試験の結果</h2>
+      <div class="summary-score" id="mock-result-score">0点</div>
+      <div class="pass-line" id="mock-result-pass"></div>
+      <p class="summary-msg" id="mock-result-msg"></p>
+      <div id="mock-review"></div>
+      <button class="btn" id="btn-mock-result-mode">← モード選択へ戻る</button>
     </div>
   </section>
 
@@ -154,6 +191,7 @@
     <div class="panel">
       <div class="quiz-meta">
         <span class="quiz-progress" id="quiz-progress">1 / 10</span>
+        <span class="quiz-timer" id="quiz-timer" style="display:none;">90:00</span>
         <span class="quiz-tag" id="quiz-tag">ライフプランニングと資金計画</span>
       </div>
       <div class="quiz-stem" id="quiz-stem"></div>
@@ -164,6 +202,7 @@
         <p class="expl" id="quiz-expl"></p>
         <p class="src" id="quiz-src"></p>
       </div>
+      <button class="btn" id="btn-quiz-prev" style="display:none;">← 前の問題へ</button>
       <button class="btn btn-start" id="btn-quiz-next" style="display:none;">次の問題へ →</button>
       <button class="btn" id="btn-quiz-quit">← やめる（モード選択へ）</button>
     </div>
@@ -246,9 +285,13 @@ function questionsFor(grade){
   if(grade === 3) return window.QUESTIONS_G3 || [];
   return [];
 }
+function jitsugiFor(grade){
+  if(grade === 3) return window.QUESTIONS_G3_JITSUGI || [];
+  return [];
+}
 function questionById(id){
-  var qs = questionsFor(save.grade);
-  for(var i=0;i<qs.length;i++) if(qs[i].id === id) return qs[i];
+  var all = questionsFor(save.grade).concat(jitsugiFor(save.grade));
+  for(var i=0;i<all.length;i++) if(all[i].id === id) return all[i];
   return null;
 }
 
@@ -276,13 +319,16 @@ function refreshModeScreen(){
 /* ---------- domains ---------- */
 function openDomains(){
   var qs = questionsFor(save.grade);
+  var jq = jitsugiFor(save.grade);
   document.getElementById("domains-title").textContent = "試験対策編（FP技能検定 " + save.grade + "級）";
   var list = document.getElementById("domains-list");
   list.innerHTML = "";
-  document.getElementById("domains-empty").style.display = qs.length ? "none" : "block";
+  var jarea = document.getElementById("jitsugi-area");
+  jarea.innerHTML = "";
+  document.getElementById("domains-empty").style.display = (qs.length || jq.length) ? "none" : "block";
   if(qs.length){
     document.getElementById("domains-desc").textContent =
-      "分野を選んでください。収録：3級 学科 2026年5月公表分 全60問（法令基準日 2025年4月1日）。1問ごとに解説と出典が出ます。";
+      "分野を選んでください。収録：3級 学科 2026年5月公表分 全60問／実技（資産設計提案業務）2026年公表分 全20問（法令基準日 2025年4月1日）。1問ごとに解説と出典が出ます。";
     var all = document.createElement("button");
     all.className = "btn domain-btn";
     all.textContent = "全分野";
@@ -306,17 +352,29 @@ function openDomains(){
   } else {
     document.getElementById("domains-desc").textContent = MODE_INFO.study.desc;
   }
+  if(jq.length){
+    var jb = document.createElement("button");
+    jb.className = "btn domain-btn jitsugi-btn";
+    jb.textContent = "実技（資産設計提案業務）";
+    var jsub = document.createElement("span");
+    jsub.className = "sub"; jsub.textContent = "全" + jq.length + "問・ケース形式（資料つき）";
+    jb.appendChild(jsub);
+    jb.addEventListener("click", function(){ startQuiz("study", null, "jitsugi"); });
+    jarea.appendChild(jb);
+  }
   show("scr-domains");
 }
 
 /* ---------- quiz ---------- */
 var session = null;
 
-function startQuiz(mode, domainKey){
+function startQuiz(mode, domainKey, subject){
   var qs = questionsFor(save.grade);
   var list;
   if(mode === "review"){
     list = (save.wrong[String(save.grade)] || []).map(questionById).filter(Boolean);
+  } else if(subject === "jitsugi"){
+    list = jitsugiFor(save.grade).slice();
   } else {
     list = domainKey ? qs.filter(function(q){ return q.domain === domainKey; }) : qs.slice();
   }
@@ -331,8 +389,10 @@ function currentQ(){ return session.list[session.idx]; }
 function renderQuestion(){
   var q = currentQ();
   session.answered = false;
+  var isMock = session.mode === "mock";
   document.getElementById("quiz-progress").textContent = (session.idx + 1) + " / " + session.list.length;
   document.getElementById("quiz-tag").textContent =
+    q.subject === "jitsugi" ? "実技・資産設計提案業務" :
     domainName(q.domain) + "・" + (q.type === "ox" ? "正誤式" : "三答択一式");
   document.getElementById("quiz-stem").textContent = q.stem;
   var mat = document.getElementById("quiz-material");
@@ -344,15 +404,32 @@ function renderQuestion(){
     var b = document.createElement("button");
     b.className = "btn choice-btn";
     b.textContent = c;
+    if(isMock && session.answers[session.idx] === i) b.classList.add("selected");
     b.addEventListener("click", function(){ answer(i, b); });
     box.appendChild(b);
   });
   document.getElementById("quiz-feedback").classList.remove("show");
-  document.getElementById("btn-quiz-next").style.display = "none";
+  var next = document.getElementById("btn-quiz-next");
+  var prev = document.getElementById("btn-quiz-prev");
+  if(isMock){
+    next.textContent = (session.idx + 1 >= session.list.length) ? "結果を見る →" : "次の問題へ →";
+    next.style.display = "block";
+    prev.style.display = session.idx > 0 ? "block" : "none";
+  } else {
+    next.style.display = "none";
+    prev.style.display = "none";
+  }
 }
 
 function answer(i, btn){
-  if(!session || session.answered) return;
+  if(!session) return;
+  if(session.mode === "mock"){
+    session.answers[session.idx] = i;
+    var bs = document.querySelectorAll("#quiz-choices .choice-btn");
+    bs.forEach(function(b, j){ b.classList.toggle("selected", j === i); });
+    return;
+  }
+  if(session.answered) return;
   session.answered = true;
   var q = currentQ();
   var ok = (i === q.answer);
@@ -390,9 +467,152 @@ function answer(i, btn){
 
 function nextQuestion(){
   if(!session) return;
+  if(session.mode === "mock" && session.idx + 1 >= session.list.length){ finishMock(); return; }
   session.idx += 1;
   if(session.idx >= session.list.length){ finishQuiz(); return; }
   renderQuestion();
+}
+
+function prevQuestion(){
+  if(!session || session.idx <= 0) return;
+  session.idx -= 1;
+  renderQuestion();
+}
+
+/* ---------- mock exam ---------- */
+function openMockSelect(){
+  var g = questionsFor(save.grade);
+  var j = jitsugiFor(save.grade);
+  document.getElementById("mock-select-title").textContent = "模擬試験（FP技能検定 " + save.grade + "級）";
+  var list = document.getElementById("mock-select-list");
+  list.innerHTML = "";
+  document.getElementById("mock-select-empty").style.display = (g.length || j.length) ? "none" : "block";
+  if(g.length){
+    var b1 = document.createElement("button");
+    b1.className = "btn mock-btn";
+    b1.textContent = "学科 模擬試験";
+    var s1 = document.createElement("span");
+    s1.className = "sub"; s1.textContent = "全" + g.length + "問・制限時間90分・1問1点（60点満点、合格ライン36点）";
+    b1.appendChild(s1);
+    b1.addEventListener("click", function(){ startMock("gakka"); });
+    list.appendChild(b1);
+  }
+  if(j.length){
+    var b2 = document.createElement("button");
+    b2.className = "btn mock-btn";
+    b2.textContent = "実技 模擬試験";
+    var s2 = document.createElement("span");
+    s2.className = "sub"; s2.textContent = "全" + j.length + "問・制限時間60分・1問5点（100点満点、合格ライン60点）";
+    b2.appendChild(s2);
+    b2.addEventListener("click", function(){ startMock("jitsugi"); });
+    list.appendChild(b2);
+  }
+  show("scr-mock-select");
+}
+
+function startMock(subject){
+  var list = subject === "jitsugi" ? jitsugiFor(save.grade).slice() : questionsFor(save.grade).slice();
+  if(!list.length) return;
+  session = {
+    mode: "mock", subject: subject, domain: null,
+    list: list, idx: 0, correct: 0, answered: false,
+    answers: list.map(function(){ return null; }),
+    limitSec: subject === "jitsugi" ? 60 * 60 : 90 * 60,
+    remainSec: subject === "jitsugi" ? 60 * 60 : 90 * 60,
+    timerId: null
+  };
+  var timer = document.getElementById("quiz-timer");
+  timer.style.display = "inline";
+  updateTimerLabel();
+  session.timerId = setInterval(function(){
+    if(!session || session.mode !== "mock"){ return; }
+    session.remainSec -= 1;
+    updateTimerLabel();
+    if(session.remainSec <= 0){ finishMock(); }
+  }, 1000);
+  renderQuestion();
+  show("scr-quiz");
+}
+
+function updateTimerLabel(){
+  if(!session) return;
+  var s = Math.max(0, session.remainSec);
+  var m = Math.floor(s / 60), ss = s % 60;
+  var el = document.getElementById("quiz-timer");
+  el.textContent = m + ":" + (ss < 10 ? "0" : "") + ss;
+  el.classList.toggle("low", s <= 300);
+}
+
+function stopTimer(){
+  if(session && session.timerId){ clearInterval(session.timerId); session.timerId = null; }
+  document.getElementById("quiz-timer").style.display = "none";
+}
+
+function finishMock(){
+  if(!session || session.mode !== "mock") return;
+  stopTimer();
+  var isJ = session.subject === "jitsugi";
+  var per = isJ ? 5 : 1;
+  var maxScore = session.list.length * per;
+  var passLine = isJ ? 60 : 36;
+  var g = String(save.grade);
+  var st = save.stats[g] || (save.stats[g] = { answered: 0, correct: 0 });
+  var correctCount = 0;
+  var review = document.getElementById("mock-review");
+  review.innerHTML = "";
+  session.list.forEach(function(q, i){
+    var a = session.answers[i];
+    var ok = (a === q.answer);
+    if(ok) correctCount += 1;
+    else if(save.wrong[g].indexOf(q.id) < 0) save.wrong[g].push(q.id);
+    st.answered += 1;
+    if(ok) st.correct += 1;
+    var item = document.createElement("div");
+    item.className = "review-item";
+    var head = document.createElement("div");
+    head.className = "rq-head";
+    head.textContent = "問" + (i + 1) + "（" + (q.subject === "jitsugi" ? "実技" : domainName(q.domain)) + "）";
+    var mark = document.createElement("span");
+    mark.className = ok ? "ok" : "ng";
+    mark.textContent = ok ? " ○ 正解" : (a === null ? " × 未回答" : " × 不正解");
+    head.appendChild(mark);
+    item.appendChild(head);
+    var stem = document.createElement("div");
+    stem.textContent = q.stem;
+    item.appendChild(stem);
+    if(q.material){
+      var mt = document.createElement("div");
+      mt.textContent = q.material;
+      item.appendChild(mt);
+    }
+    var ans = document.createElement("div");
+    ans.textContent = "正解：「" + q.choices[q.answer] + "」" +
+      (a === null ? "（未回答）" : "／あなたの回答：「" + q.choices[a] + "」");
+    item.appendChild(ans);
+    var ex = document.createElement("div");
+    ex.textContent = q.explanation;
+    item.appendChild(ex);
+    var src = document.createElement("div");
+    src.className = "rq-src";
+    src.textContent = "出典：" + q.source + (q.modified ? "（アプリ形式に加工して作成）" : "") + "／解説はアプリ独自作成です。";
+    item.appendChild(src);
+    review.appendChild(item);
+  });
+  storeSave();
+  var score = correctCount * per;
+  var passed = score >= passLine;
+  document.getElementById("mock-result-title").textContent =
+    "模擬試験の結果（" + (isJ ? "実技" : "学科") + "・FP技能検定 " + save.grade + "級）";
+  document.getElementById("mock-result-score").textContent =
+    score + "点 / " + maxScore + "点（" + correctCount + " / " + session.list.length + " 問正解）";
+  var pl = document.getElementById("mock-result-pass");
+  pl.textContent = passed ? "合格ライン（" + passLine + "点）に到達しました" : "合格ライン（" + passLine + "点）まであと " + (passLine - score) + " 点";
+  pl.className = "pass-line " + (passed ? "ok" : "ng");
+  var usedMin = Math.round((session.limitSec - Math.max(0, session.remainSec)) / 60);
+  document.getElementById("mock-result-msg").textContent =
+    "所要時間 約" + usedMin + "分。間違えた問題と未回答の問題は「間違えた問題の復習」に入りました。全問の答え合わせは下のレビューで確認できます。";
+  session = null;
+  show("scr-mock-result");
 }
 
 function finishQuiz(){
@@ -452,10 +672,7 @@ document.querySelectorAll(".mode-btn").forEach(function(b){
       show("scr-modepage");
       return;
     }
-    document.getElementById("modepage-title").textContent = MODE_INFO[mode].name + "（FP技能検定 " + save.grade + "級）";
-    document.getElementById("modepage-desc").textContent = MODE_INFO[mode].desc;
-    document.getElementById("modepage-empty").innerHTML = "模擬試験は準備中です。<br>試験対策編は使えます。";
-    show("scr-modepage");
+    if(mode === "mock"){ openMockSelect(); return; }
   });
 });
 
@@ -468,8 +685,21 @@ document.getElementById("btn-back-mode").addEventListener("click", function(){
   show("scr-mode");
 });
 document.getElementById("btn-quiz-next").addEventListener("click", nextQuestion);
+document.getElementById("btn-quiz-prev").addEventListener("click", prevQuestion);
 document.getElementById("btn-quiz-quit").addEventListener("click", function(){
+  if(session && session.mode === "mock"){
+    if(!window.confirm("模擬試験を中断しますか？（回答は保存されません）")) return;
+    stopTimer();
+  }
   session = null;
+  refreshModeScreen();
+  show("scr-mode");
+});
+document.getElementById("btn-mock-select-back").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
+document.getElementById("btn-mock-result-mode").addEventListener("click", function(){
   refreshModeScreen();
   show("scr-mode");
 });
