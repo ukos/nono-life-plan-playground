@@ -11,6 +11,7 @@
     --teal:#14655c; --teal-d:#0d423c; --cream:#fdf6e0; --cream2:#f5ead0;
     --gold:#d9a92c; --gold-l:#f0cd6a; --green:#5d8a3c; --orange:#e08b4e;
     --ink:#20312e; --line:#d8c9a3; --card:#fffdf4;
+    --ok:#2e7d32; --ng:#b03a2e;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0;}
@@ -69,6 +70,37 @@
     border:2px dashed #cbbd97; border-radius:8px; padding:26px 14px; text-align:center;
     color:#8a7a5c; font-size:14px; line-height:1.8; background:#fdfaf0; margin-bottom:12px;
   }
+
+  /* ---------- quiz ---------- */
+  .quiz-meta{display:flex; justify-content:space-between; align-items:center; margin:0 2px 10px;}
+  .quiz-progress{font-size:13px; font-weight:700; color:var(--teal-d);}
+  .quiz-tag{
+    font-size:11px; background:var(--teal); color:#fff; border-radius:999px; padding:2px 10px;
+  }
+  .quiz-stem{
+    font-size:16px; line-height:1.85; background:var(--card); border:2px solid #cbbd97;
+    border-radius:8px; padding:14px; margin-bottom:10px; white-space:pre-wrap;
+  }
+  .quiz-material{
+    font-size:13px; line-height:1.8; background:#fdf3d3; border:2px solid var(--gold);
+    border-radius:8px; padding:10px 12px; margin-bottom:10px; white-space:pre-wrap;
+  }
+  .choice-btn{white-space:normal; line-height:1.6; min-height:52px;}
+  .choice-btn.correct{border-color:var(--ok); background:#e4f2e2; box-shadow:0 0 0 2px var(--ok) inset;}
+  .choice-btn.wrong{border-color:var(--ng); background:#fbe7e3; box-shadow:0 0 0 2px var(--ng) inset;}
+  .choice-btn:disabled{cursor:default; opacity:1;}
+  .feedback{
+    display:none; border-radius:8px; padding:12px 14px; margin:4px 0 12px; line-height:1.8;
+    font-size:14px; background:var(--card); border:2px solid #cbbd97;
+  }
+  .feedback.show{display:block;}
+  .feedback .verdict{font-size:17px; font-weight:700; margin-bottom:4px;}
+  .feedback .verdict.ok{color:var(--ok);}
+  .feedback .verdict.ng{color:var(--ng);}
+  .feedback .expl{margin:0;}
+  .feedback .src{font-size:11px; color:#8a7a5c; margin:10px 0 0; line-height:1.6;}
+  .summary-score{font-size:22px; font-weight:700; color:var(--teal-d); text-align:center; margin:10px 0 4px;}
+  .summary-msg{text-align:center; font-size:14px; color:#6d6350; margin:0 0 16px; line-height:1.8;}
 </style>
 </head>
 <body>
@@ -78,7 +110,6 @@
   <section id="scr-title" class="screen active">
     <div class="logo-ph">
       <img src="assets/logo.jpg" alt="LIFE PLAN — Money for Every Stage">
-    </div>
     </div>
 
     <div class="grade-label">対象試験区分を選んでください</div>
@@ -91,7 +122,7 @@
       本アプリはFP技能検定の学習を支援する非公式アプリであり、日本FP協会とは関係ありません。
       問題は、日本FP協会が公表する試験問題を、同協会の利用条件に基づき出典を明記して使用します（加工した場合はその旨を明記します）。
     </p>
-    <div class="ver">LIFE PLAN ver. 0.2</div>
+    <div class="ver">LIFE PLAN ver. 0.3</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -107,18 +138,60 @@
     </div>
   </section>
 
+  <!-- ======== DOMAIN SELECT (study) ======== -->
+  <section id="scr-domains" class="screen">
+    <div class="panel">
+      <h2 id="domains-title">試験対策編</h2>
+      <p class="desc" id="domains-desc"></p>
+      <div id="domains-list"></div>
+      <div class="empty" id="domains-empty" style="display:none;">問題データは準備中です。<br>次の段階で、公表問題を取り込んでいきます。</div>
+      <button class="btn" id="btn-domains-back">← モード選択へ戻る</button>
+    </div>
+  </section>
+
+  <!-- ======== QUIZ ======== -->
+  <section id="scr-quiz" class="screen">
+    <div class="panel">
+      <div class="quiz-meta">
+        <span class="quiz-progress" id="quiz-progress">1 / 10</span>
+        <span class="quiz-tag" id="quiz-tag">ライフプランニングと資金計画</span>
+      </div>
+      <div class="quiz-stem" id="quiz-stem"></div>
+      <div class="quiz-material" id="quiz-material" style="display:none;"></div>
+      <div id="quiz-choices"></div>
+      <div class="feedback" id="quiz-feedback">
+        <div class="verdict" id="quiz-verdict"></div>
+        <p class="expl" id="quiz-expl"></p>
+        <p class="src" id="quiz-src"></p>
+      </div>
+      <button class="btn btn-start" id="btn-quiz-next" style="display:none;">次の問題へ →</button>
+      <button class="btn" id="btn-quiz-quit">← やめる（モード選択へ）</button>
+    </div>
+  </section>
+
+  <!-- ======== SUMMARY ======== -->
+  <section id="scr-summary" class="screen">
+    <div class="panel">
+      <h2 id="summary-title">結果</h2>
+      <div class="summary-score" id="summary-score">0 / 0</div>
+      <p class="summary-msg" id="summary-msg"></p>
+      <button class="btn" id="btn-summary-mode">← モード選択へ戻る</button>
+    </div>
+  </section>
+
   <!-- ======== MODE PLACEHOLDER ======== -->
   <section id="scr-modepage" class="screen">
     <div class="panel">
-      <h2 id="modepage-title">試験対策編</h2>
+      <h2 id="modepage-title">模擬試験</h2>
       <p class="desc" id="modepage-desc"></p>
-      <div class="empty">問題データは準備中です。<br>次の段階で、公表問題を取り込んでいきます。</div>
+      <div class="empty" id="modepage-empty">問題データは準備中です。<br>次の段階で、公表問題を取り込んでいきます。</div>
       <button class="btn" id="btn-back-mode">← モード選択へ戻る</button>
     </div>
   </section>
 
 </div>
 
+<script src="data-g3.js"></script>
 <script>
 "use strict";
 var SAVE_KEY = "life-plan-save-v1";
@@ -127,7 +200,7 @@ function defaultSave(){
   return {
     grade: 3,
     wrong: { "3": [], "2": [] },
-    stats: { "3": {}, "2": {} }
+    stats: { "3": { answered: 0, correct: 0 }, "2": { answered: 0, correct: 0 } }
   };
 }
 function loadSave(){
@@ -139,7 +212,10 @@ function loadSave(){
     if(s.grade === 2 || s.grade === 3) d.grade = s.grade;
     if(s.wrong){ if(Array.isArray(s.wrong["3"])) d.wrong["3"] = s.wrong["3"];
                  if(Array.isArray(s.wrong["2"])) d.wrong["2"] = s.wrong["2"]; }
-    if(s.stats) d.stats = s.stats;
+    if(s.stats){
+      if(s.stats["3"]) d.stats["3"] = { answered: s.stats["3"].answered|0, correct: s.stats["3"].correct|0 };
+      if(s.stats["2"]) d.stats["2"] = { answered: s.stats["2"].answered|0, correct: s.stats["2"].correct|0 };
+    }
     return d;
   }catch(e){ return defaultSave(); }
 }
@@ -147,11 +223,34 @@ function storeSave(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 
 var save = loadSave();
 
+var DOMAINS = [
+  { key: "life",    name: "ライフプランニングと資金計画" },
+  { key: "risk",    name: "リスク管理" },
+  { key: "finance", name: "金融資産運用" },
+  { key: "tax",     name: "タックスプランニング" },
+  { key: "estate",  name: "不動産" },
+  { key: "inherit", name: "相続・事業承継" }
+];
+function domainName(key){
+  for(var i=0;i<DOMAINS.length;i++) if(DOMAINS[i].key === key) return DOMAINS[i].name;
+  return key;
+}
+
 var MODE_INFO = {
   study:  { name: "試験対策編",         desc: "6分野ごとの問題集です。学科と実技（資産設計提案業務）を分野別に解き、回答のあとに解説が出ます。" },
   mock:   { name: "模擬試験",           desc: "本番形式の通し受験です。制限時間つきで、結果は最後にまとめて出ます。" },
   review: { name: "間違えた問題の復習", desc: "間違えた問題だけを集めて解き直します。正解するとリストから外れます。" }
 };
+
+function questionsFor(grade){
+  if(grade === 3) return window.QUESTIONS_G3 || [];
+  return [];
+}
+function questionById(id){
+  var qs = questionsFor(save.grade);
+  for(var i=0;i<qs.length;i++) if(qs[i].id === id) return qs[i];
+  return null;
+}
 
 function show(id){
   var screens = document.querySelectorAll(".screen");
@@ -174,6 +273,144 @@ function refreshModeScreen(){
   document.getElementById("wrong-count").textContent = wrong + "問";
 }
 
+/* ---------- domains ---------- */
+function openDomains(){
+  var qs = questionsFor(save.grade);
+  document.getElementById("domains-title").textContent = "試験対策編（FP技能検定 " + save.grade + "級）";
+  var list = document.getElementById("domains-list");
+  list.innerHTML = "";
+  document.getElementById("domains-empty").style.display = qs.length ? "none" : "block";
+  if(qs.length){
+    document.getElementById("domains-desc").textContent =
+      "分野を選んでください。収録：3級 学科 2026年5月公表分 全60問（法令基準日 2025年4月1日）。1問ごとに解説と出典が出ます。";
+    var all = document.createElement("button");
+    all.className = "btn domain-btn";
+    all.textContent = "全分野";
+    var allSub = document.createElement("span");
+    allSub.className = "sub"; allSub.textContent = qs.length + "問すべて";
+    all.appendChild(allSub);
+    all.addEventListener("click", function(){ startQuiz("study", null); });
+    list.appendChild(all);
+    DOMAINS.forEach(function(d){
+      var n = qs.filter(function(q){ return q.domain === d.key; }).length;
+      if(!n) return;
+      var b = document.createElement("button");
+      b.className = "btn domain-btn";
+      b.textContent = d.name;
+      var sub = document.createElement("span");
+      sub.className = "sub"; sub.textContent = n + "問";
+      b.appendChild(sub);
+      b.addEventListener("click", function(){ startQuiz("study", d.key); });
+      list.appendChild(b);
+    });
+  } else {
+    document.getElementById("domains-desc").textContent = MODE_INFO.study.desc;
+  }
+  show("scr-domains");
+}
+
+/* ---------- quiz ---------- */
+var session = null;
+
+function startQuiz(mode, domainKey){
+  var qs = questionsFor(save.grade);
+  var list;
+  if(mode === "review"){
+    list = (save.wrong[String(save.grade)] || []).map(questionById).filter(Boolean);
+  } else {
+    list = domainKey ? qs.filter(function(q){ return q.domain === domainKey; }) : qs.slice();
+  }
+  if(!list.length) return;
+  session = { mode: mode, domain: domainKey, list: list, idx: 0, correct: 0, answered: false };
+  renderQuestion();
+  show("scr-quiz");
+}
+
+function currentQ(){ return session.list[session.idx]; }
+
+function renderQuestion(){
+  var q = currentQ();
+  session.answered = false;
+  document.getElementById("quiz-progress").textContent = (session.idx + 1) + " / " + session.list.length;
+  document.getElementById("quiz-tag").textContent =
+    domainName(q.domain) + "・" + (q.type === "ox" ? "正誤式" : "三答択一式");
+  document.getElementById("quiz-stem").textContent = q.stem;
+  var mat = document.getElementById("quiz-material");
+  if(q.material){ mat.textContent = q.material; mat.style.display = "block"; }
+  else { mat.style.display = "none"; }
+  var box = document.getElementById("quiz-choices");
+  box.innerHTML = "";
+  q.choices.forEach(function(c, i){
+    var b = document.createElement("button");
+    b.className = "btn choice-btn";
+    b.textContent = c;
+    b.addEventListener("click", function(){ answer(i, b); });
+    box.appendChild(b);
+  });
+  document.getElementById("quiz-feedback").classList.remove("show");
+  document.getElementById("btn-quiz-next").style.display = "none";
+}
+
+function answer(i, btn){
+  if(!session || session.answered) return;
+  session.answered = true;
+  var q = currentQ();
+  var ok = (i === q.answer);
+  var btns = document.querySelectorAll("#quiz-choices .choice-btn");
+  btns.forEach(function(b, j){
+    b.disabled = true;
+    if(j === q.answer) b.classList.add("correct");
+    else if(j === i) b.classList.add("wrong");
+  });
+  var g = String(save.grade);
+  var st = save.stats[g] || (save.stats[g] = { answered: 0, correct: 0 });
+  st.answered += 1;
+  if(ok){
+    session.correct += 1;
+    st.correct += 1;
+    if(session.mode === "review"){
+      var wi = save.wrong[g].indexOf(q.id);
+      if(wi >= 0) save.wrong[g].splice(wi, 1);
+    }
+  } else {
+    if(save.wrong[g].indexOf(q.id) < 0) save.wrong[g].push(q.id);
+  }
+  storeSave();
+  var verdict = document.getElementById("quiz-verdict");
+  verdict.textContent = ok ? "○ 正解" : "× 不正解（正解は「" + q.choices[q.answer] + "」）";
+  verdict.className = "verdict " + (ok ? "ok" : "ng");
+  document.getElementById("quiz-expl").textContent = q.explanation;
+  document.getElementById("quiz-src").textContent =
+    "出典：" + q.source + (q.modified ? "（アプリ形式に加工して作成）" : "") + "／解説はアプリ独自作成です。";
+  document.getElementById("quiz-feedback").classList.add("show");
+  var next = document.getElementById("btn-quiz-next");
+  next.textContent = (session.idx + 1 >= session.list.length) ? "結果を見る →" : "次の問題へ →";
+  next.style.display = "block";
+}
+
+function nextQuestion(){
+  if(!session) return;
+  session.idx += 1;
+  if(session.idx >= session.list.length){ finishQuiz(); return; }
+  renderQuestion();
+}
+
+function finishQuiz(){
+  var total = session.list.length;
+  var c = session.correct;
+  document.getElementById("summary-title").textContent =
+    (session.mode === "review" ? "復習の結果" : "試験対策編の結果") + "（FP技能検定 " + save.grade + "級）";
+  document.getElementById("summary-score").textContent = c + " / " + total + " 問正解";
+  var remain = (save.wrong[String(save.grade)] || []).length;
+  document.getElementById("summary-msg").textContent =
+    (session.mode === "review"
+      ? (remain ? "復習リストにはあと " + remain + " 問残っています。" : "復習リストは空になりました。おつかれさまでした。")
+      : (remain ? "間違えた問題は " + remain + " 問、「間違えた問題の復習」にたまっています。" : "全問正解です。おつかれさまでした。"));
+  session = null;
+  show("scr-summary");
+}
+
+/* ---------- wiring ---------- */
 document.querySelectorAll(".grade-btn").forEach(function(b){
   b.addEventListener("click", function(){
     save.grade = parseInt(b.getAttribute("data-grade"), 10);
@@ -205,14 +442,38 @@ document.getElementById("btn-reset").addEventListener("click", function(){
 document.querySelectorAll(".mode-btn").forEach(function(b){
   b.addEventListener("click", function(){
     var mode = b.getAttribute("data-mode");
-    var info = MODE_INFO[mode];
-    document.getElementById("modepage-title").textContent = info.name + "（FP技能検定 " + save.grade + "級）";
-    document.getElementById("modepage-desc").textContent = info.desc;
+    if(mode === "study"){ openDomains(); return; }
+    if(mode === "review"){
+      var wrong = save.wrong[String(save.grade)] || [];
+      if(wrong.length){ startQuiz("review", null); return; }
+      document.getElementById("modepage-title").textContent = MODE_INFO.review.name + "（FP技能検定 " + save.grade + "級）";
+      document.getElementById("modepage-desc").textContent = MODE_INFO.review.desc;
+      document.getElementById("modepage-empty").innerHTML = "間違えた問題はまだありません。<br>試験対策編で間違えた問題がここにたまります。";
+      show("scr-modepage");
+      return;
+    }
+    document.getElementById("modepage-title").textContent = MODE_INFO[mode].name + "（FP技能検定 " + save.grade + "級）";
+    document.getElementById("modepage-desc").textContent = MODE_INFO[mode].desc;
+    document.getElementById("modepage-empty").innerHTML = "模擬試験は準備中です。<br>試験対策編は使えます。";
     show("scr-modepage");
   });
 });
 
+document.getElementById("btn-domains-back").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
 document.getElementById("btn-back-mode").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
+document.getElementById("btn-quiz-next").addEventListener("click", nextQuestion);
+document.getElementById("btn-quiz-quit").addEventListener("click", function(){
+  session = null;
+  refreshModeScreen();
+  show("scr-mode");
+});
+document.getElementById("btn-summary-mode").addEventListener("click", function(){
   refreshModeScreen();
   show("scr-mode");
 });
