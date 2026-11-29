@@ -149,7 +149,7 @@
       本アプリはFP技能検定の学習を支援する非公式アプリであり、日本FP協会とは関係ありません。
       問題は、日本FP協会が公表する試験問題を、同協会の利用条件に基づき出典を明記して使用します（加工した場合はその旨を明記します）。
     </p>
-    <div class="ver">LIFE PLAN ver. 0.9</div>
+    <div class="ver">LIFE PLAN ver. 1.0</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -299,12 +299,12 @@ var MODE_INFO = {
 
 function questionsFor(grade){
   if(grade === 3) return (window.QUESTIONS_G3 || []).concat(window.QUESTIONS_G3_2025 || [], window.QUESTIONS_G3_2024 || []);
-  if(grade === 2) return (window.QUESTIONS_G2 || []).slice();
+  if(grade === 2) return (window.QUESTIONS_G2 || []).concat(window.QUESTIONS_G2_2025 || [], window.QUESTIONS_G2_2024 || []);
   return [];
 }
 function jitsugiFor(grade){
   if(grade === 3) return (window.QUESTIONS_G3_JITSUGI || []).concat(window.QUESTIONS_G3_JITSUGI_2025 || [], window.QUESTIONS_G3_JITSUGI_2024 || []);
-  if(grade === 2) return (window.QUESTIONS_G2_JITSUGI || []).slice();
+  if(grade === 2) return (window.QUESTIONS_G2_JITSUGI || []).concat(window.QUESTIONS_G2_JITSUGI_2025 || [], window.QUESTIONS_G2_JITSUGI_2024 || []);
   return [];
 }
 function mockSets(grade){
@@ -323,7 +323,11 @@ function mockSets(grade){
   }
   if(grade === 2){
     if((window.QUESTIONS_G2 || []).length) sets.push(gakkaSet("学科 模擬試験（2026年公表分）", window.QUESTIONS_G2));
+    if((window.QUESTIONS_G2_2025 || []).length) sets.push(gakkaSet("学科 模擬試験（2025年公表分）", window.QUESTIONS_G2_2025));
     if((window.QUESTIONS_G2_JITSUGI || []).length) sets.push(jitsugiSet("実技 模擬試験（2026年公表分）", window.QUESTIONS_G2_JITSUGI));
+    if((window.QUESTIONS_G2_JITSUGI_2025 || []).length) sets.push(jitsugiSet("実技 模擬試験（2025年公表分）", window.QUESTIONS_G2_JITSUGI_2025));
+    if((window.QUESTIONS_G2_2024 || []).length) sets.push(gakkaSet("学科 模擬試験（2024年5月実施分）", window.QUESTIONS_G2_2024));
+    if((window.QUESTIONS_G2_JITSUGI_2024 || []).length) sets.push(jitsugiSet("実技 模擬試験（2024年5月実施分）", window.QUESTIONS_G2_JITSUGI_2024));
   }
   return sets;
 }
@@ -366,7 +370,7 @@ function openDomains(){
   document.getElementById("domains-empty").style.display = (qs.length || jq.length) ? "none" : "block";
   if(qs.length){
     document.getElementById("domains-desc").textContent = save.grade === 2
-      ? "分野を選んでください。収録：2級 学科 2026年公表分 全60問（四答択一式）／実技（資産設計提案業務）2026年公表分 全40問。法令基準日は2025年4月1日です。1問ごとに解説と出典が出ます。"
+      ? "分野を選んでください。収録：2級 学科 2026年・2025年公表分／2024年5月実施分（各60問、四答択一式）／実技（資産設計提案業務）2026年・2025年公表分／2024年5月実施分（各40問）。法令基準日は年ごとに異なります（2026年分：2025年4月1日／2025年分：2024年4月1日／2024年分：2023年10月1日）。1問ごとに解説と出典が出ます。"
       : "分野を選んでください。収録：3級 学科 2026年・2025年・2024年公表分（各60問）／実技（資産設計提案業務）2026年・2025年・2024年公表分（各20問）。法令基準日は公表年ごとに異なります（2026年分：2025年4月1日／2025年分：2024年4月1日／2024年分：2023年4月1日）。1問ごとに解説と出典が出ます。";
     var all = document.createElement("button");
     all.className = "btn domain-btn";
