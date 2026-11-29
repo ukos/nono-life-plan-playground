@@ -147,7 +147,7 @@
       本アプリはFP技能検定の学習を支援する非公式アプリであり、日本FP協会とは関係ありません。
       問題は、日本FP協会が公表する試験問題を、同協会の利用条件に基づき出典を明記して使用します（加工した場合はその旨を明記します）。
     </p>
-    <div class="ver">LIFE PLAN ver. 1.2</div>
+    <div class="ver">LIFE PLAN ver. 1.3</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -334,24 +334,24 @@ function mockSets(grade){
   if(grade === 3){
     if((window.QUESTIONS_G3 || []).length) sets.push(gakkaSet("学科 模擬試験（2026年公表分）", window.QUESTIONS_G3));
     if((window.QUESTIONS_G3_2025 || []).length) sets.push(gakkaSet("学科 模擬試験（2025年公表分）", window.QUESTIONS_G3_2025));
-    if((window.QUESTIONS_G3_JITSUGI || []).length) sets.push(jitsugiSet("実技 模擬試験（2026年公表分）", window.QUESTIONS_G3_JITSUGI));
-    if((window.QUESTIONS_G3_JITSUGI_2025 || []).length) sets.push(jitsugiSet("実技 模擬試験（2025年公表分）", window.QUESTIONS_G3_JITSUGI_2025));
     if((window.QUESTIONS_G3_2024 || []).length) sets.push(gakkaSet("学科 模擬試験（2024年公表分）", window.QUESTIONS_G3_2024));
-    if((window.QUESTIONS_G3_JITSUGI_2024 || []).length) sets.push(jitsugiSet("実技 模擬試験（2024年公表分）", window.QUESTIONS_G3_JITSUGI_2024));
     var pool3 = questionsFor(3);
     if(pool3.length >= 60) sets.push(gakkaSet("学科 ランダム模擬試験（3年分・分野別抽選）", drawGakkaRandom(pool3)));
+    if((window.QUESTIONS_G3_JITSUGI || []).length) sets.push(jitsugiSet("実技 模擬試験（2026年公表分）", window.QUESTIONS_G3_JITSUGI));
+    if((window.QUESTIONS_G3_JITSUGI_2025 || []).length) sets.push(jitsugiSet("実技 模擬試験（2025年公表分）", window.QUESTIONS_G3_JITSUGI_2025));
+    if((window.QUESTIONS_G3_JITSUGI_2024 || []).length) sets.push(jitsugiSet("実技 模擬試験（2024年公表分）", window.QUESTIONS_G3_JITSUGI_2024));
     var jpool3 = jitsugiFor(3);
     if(jpool3.length >= 20) sets.push(jitsugiSet("実技 ランダム模擬試験（3年分から抽選）", drawJitsugiRandom(jpool3, 20)));
   }
   if(grade === 2){
     if((window.QUESTIONS_G2 || []).length) sets.push(gakkaSet("学科 模擬試験（2026年公表分）", window.QUESTIONS_G2));
     if((window.QUESTIONS_G2_2025 || []).length) sets.push(gakkaSet("学科 模擬試験（2025年公表分）", window.QUESTIONS_G2_2025));
-    if((window.QUESTIONS_G2_JITSUGI || []).length) sets.push(jitsugiSet("実技 模擬試験（2026年公表分）", window.QUESTIONS_G2_JITSUGI));
-    if((window.QUESTIONS_G2_JITSUGI_2025 || []).length) sets.push(jitsugiSet("実技 模擬試験（2025年公表分）", window.QUESTIONS_G2_JITSUGI_2025));
     if((window.QUESTIONS_G2_2024 || []).length) sets.push(gakkaSet("学科 模擬試験（2024年5月実施分）", window.QUESTIONS_G2_2024));
-    if((window.QUESTIONS_G2_JITSUGI_2024 || []).length) sets.push(jitsugiSet("実技 模擬試験（2024年5月実施分）", window.QUESTIONS_G2_JITSUGI_2024));
     var pool2 = questionsFor(2);
     if(pool2.length >= 60) sets.push(gakkaSet("学科 ランダム模擬試験（3年分・分野別抽選）", drawGakkaRandom(pool2)));
+    if((window.QUESTIONS_G2_JITSUGI || []).length) sets.push(jitsugiSet("実技 模擬試験（2026年公表分）", window.QUESTIONS_G2_JITSUGI));
+    if((window.QUESTIONS_G2_JITSUGI_2025 || []).length) sets.push(jitsugiSet("実技 模擬試験（2025年公表分）", window.QUESTIONS_G2_JITSUGI_2025));
+    if((window.QUESTIONS_G2_JITSUGI_2024 || []).length) sets.push(jitsugiSet("実技 模擬試験（2024年5月実施分）", window.QUESTIONS_G2_JITSUGI_2024));
     var jpool2 = jitsugiFor(2);
     if(jpool2.length >= 40) sets.push(jitsugiSet("実技 ランダム模擬試験（3年分から抽選）", drawJitsugiRandom(jpool2, 40)));
   }
